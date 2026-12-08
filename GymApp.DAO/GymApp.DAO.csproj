@@ -9,6 +9,8 @@
     <PackageReference Include="AForge.Video.DirectShow" Version="2.2.5" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.1" />
     <PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.8" />
+    <!-- Fuerza 8.0.2 (corrige CVE-2026-84008 / CVE-2026-70162) sobre la versión transitiva 8.0.1 -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="8.0.2" />
   </ItemGroup>
 
   <ItemGroup>

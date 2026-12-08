@@ -23,6 +23,33 @@ namespace GymApp.BLL
         }
 
         */
+        public bool RegistrarAjuste(int idProducto, int cantidad, string tipoMovimiento, string referencia, int idUsuario)
+        {
+            // 1. VALIDACIÓN ESTRICTA DE SEGURIDAD (Jerarquía)
+            string puesto = GymApp.Core.SesionGlobal.NombrePuesto?.ToUpper();
+
+            if (puesto != "ADMINISTRADOR" && puesto != "GERENTE")
+            {
+                throw new Exception("ACCESO DENEGADO: No tienes los permisos suficientes para autorizar ajustes de inventario. Se requiere la autorización de un Administrador o Gerente.");
+            }
+
+            InventarioDAO inventarioDAO = new InventarioDAO();
+            // Validaciones de regla de negocio
+            if (idProducto <= 0)
+                throw new ArgumentException("Debe seleccionar un producto válido.");
+
+            if (cantidad == 0)
+                throw new ArgumentException("La cantidad a ajustar no puede ser cero.");
+
+            if (string.IsNullOrWhiteSpace(tipoMovimiento))
+                throw new ArgumentException("Debe especificar el tipo de movimiento (Ej. Entrada, Salida, Ajuste).");
+
+            // Si pasa las validaciones, enviamos a la DAO
+            return inventarioDAO.AjustarInventario(idProducto, cantidad, tipoMovimiento, referencia, idUsuario);
+        }
+
+
+
         public System.Data.DataTable ConsultarKardex(string busqueda, DateTime desde, DateTime hasta)
         {
             // Llamamos al DAO y le pasamos los parámetros

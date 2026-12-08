@@ -60,6 +60,7 @@ namespace GYMMTZ
                 new MenuItem { Icon = "📊", Title = "Gastos Mensuales", Subtitle = "Control de gastos mensuales", Section = "REPORTES" },
                 new MenuItem { Icon = "📋", Title = "Inventario",    Subtitle = "Stock de productos", Section = "REPORTES" },
                 new MenuItem { Icon = "📦", Title = "Compras",    Subtitle = "Compras Actualiza Inventario", Section = "REPORTES" },
+                new MenuItem { Icon = "⚖️", Title = "Ajuste de Stock", Subtitle = "Entradas y mermas", Section = "OPERACIONES" },
             }),
             ("SISTEMA", new List<MenuItem>
             {
@@ -547,6 +548,7 @@ namespace GYMMTZ
                 case "Acceso": AbrirChecadorEnPanel(); break;
                 case "Categorías": LoadCategorias(); break;
                 case "Membresías": LoadMembresiasPantalla(); break;
+                case "Ajuste de Stock": LoadInventarioAjuste(); break;
                 default: LoadComingSoon(page); break;
             }
         }
@@ -1578,6 +1580,40 @@ namespace GYMMTZ
                         _lblPageSub.Text = $"Resultados para '{filtroBusqueda}' | TOTAL: {dt.Rows.Count} accesos";
                 }
 
+                else if (_currentPage == "Ajuste de Stock")
+                {
+                    var bll = new GymApp.BLL.ProductoBLL();
+
+                    // Filtramos la marca de agua del buscador
+                    string filtroBusqueda = texto.Contains("Buscar...") ? "" : texto.Trim();
+
+                    // Reutilizamos el método Buscar que ya tienes para los productos
+                    var resultados = string.IsNullOrWhiteSpace(filtroBusqueda) ? bll.ObtenerTodos() : bll.Buscar(filtroBusqueda);
+
+                    _currentGrid.SuspendLayout(); // Detiene el parpadeo visual
+                    _currentGrid.Rows.Clear();
+
+                    foreach (var prod in resultados)
+                    {
+                        // Mapeamos los datos exactamente en el mismo orden que en LoadInventarioAjuste
+                        int rowIndex = _currentGrid.Rows.Add(
+                            prod.fiProducto,
+                            prod.fcDescripcion,
+                            prod.fcNombreRubro,
+                            prod.fiCantidad.ToString()
+                        );
+
+                        // Volvemos a aplicar el semáforo de colores para los resultados de la búsqueda
+                        int stock = prod.fiCantidad;
+                        if (stock <= 0)
+                            _currentGrid.Rows[rowIndex].Cells["Stock_Actual"].Style.ForeColor = Color.FromArgb(255, 69, 0); // Agotado (Rojo/Naranja)
+                        else if (stock <= 5)
+                            _currentGrid.Rows[rowIndex].Cells["Stock_Actual"].Style.ForeColor = Color.Gold; // Bajo stock (Amarillo)
+                        else
+                            _currentGrid.Rows[rowIndex].Cells["Stock_Actual"].Style.ForeColor = Color.LimeGreen; // Stock sano (Verde)
+                    }
+                    _currentGrid.ResumeLayout(); // Vuelve a dibujar la tabla
+                }
 
 
             }
@@ -2867,8 +2903,9 @@ namespace GYMMTZ
                         {
                             int idCliente = Convert.ToInt32(_currentGrid.SelectedRows[0].Cells[0].Value);
                             string nombreCliente = _currentGrid.SelectedRows[0].Cells[1].Value.ToString();
+                            string nombreMembresia = _currentGrid.SelectedRows[0].Cells[2].Value.ToString();
 
-                            FrmVenta frmVenta = new FrmVenta(idCliente, nombreCliente);
+                            FrmVenta frmVenta = new FrmVenta(idCliente, nombreCliente, nombreMembresia);
                             if (frmVenta.ShowDialog() == DialogResult.OK)
                             {
                                 LoadMembresiasPantalla();
@@ -2896,8 +2933,9 @@ namespace GYMMTZ
                                 if (b.Location.X == 128) // Botón Editar original (ahora Renovar)
                                 {
                                     b.Text = "🔄  Renovar Membresía";
-                                    b.BackColor = Color.LimeGreen;
-                                    b.ForeColor = Color.Black;
+                                    b.BackColor = Color.Orange;
+
+                                    b.ForeColor = Color.WhiteSmoke;
                                     b.Font = new System.Drawing.Font("Segoe UI", 9f, FontStyle.Bold);
                                     b.Width = 180;
                                     b.FlatStyle = FlatStyle.Flat;
@@ -2907,7 +2945,7 @@ namespace GYMMTZ
                                 {
                                     b.Text = "✏️  Editar Fecha";
                                     b.BackColor = Color.FromArgb(255, 193, 7); // Color ámbar/dorado de advertencia
-                                    b.ForeColor = Color.Black;
+                                    b.ForeColor = Color.WhiteSmoke;
                                     b.Font = new System.Drawing.Font("Segoe UI", 9f, FontStyle.Bold);
                                     b.Width = 125;
                                     b.FlatStyle = FlatStyle.Flat;
@@ -3159,6 +3197,102 @@ namespace GYMMTZ
             _content.Controls.Add(frm);
             frm.Show();
         }
+
+        private void LoadInventarioAjuste()
+        {
+            try
+            {
+                // Usamos el BLL de productos para ver el stock actual
+                var bll = new GymApp.BLL.ProductoBLL();
+                var listaProductos = bll.ObtenerTodos();
+                var filasGrid = new List<object[]>();
+
+                foreach (var prod in listaProductos)
+                {
+                    filasGrid.Add(new object[]
+                    {
+                prod.fiProducto,
+                prod.fcDescripcion,
+                prod.fcNombreRubro,
+                prod.fiCantidad.ToString()
+                    });
+                }
+
+                LoadGenericCrud(
+                    "Ajustes de Inventario",
+                    "Seleccione un producto para registrar una entrada, salida o merma manual.",
+                    new[] { "ID", "Producto", "Rubro", "Stock Actual" },
+                    filasGrid.ToArray(),
+
+                    // ====== EVENTO DEL BOTÓN NUEVO (Lo usaremos para AJUSTAR) ======
+                    (sender, e) =>
+                    {
+                        // 1. Validación de seguridad (Admin o Gerente)
+                        if (GymApp.Core.SesionGlobal.NombrePuesto != "Administrador" && GymApp.Core.SesionGlobal.NombrePuesto != "Gerente")
+                        {
+                            MessageBox.Show("Acceso denegado. Solo Administradores y Gerentes pueden autorizar ajustes de inventario.", "Seguridad", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                            return;
+                        }
+
+                        // 2. Extraer el ID del producto si el usuario seleccionó una fila
+                        int idProductoSeleccionado = 0;
+                        if (_currentGrid.SelectedRows.Count > 0)
+                        {
+                            idProductoSeleccionado = Convert.ToInt32(_currentGrid.SelectedRows[0].Cells["ID"].Value);
+                        }
+
+                        // 3. Abrir el formulario 
+                        // (Opcional: Si modificas FrmAjusteInventario para recibir un ID, pásalo aquí)
+                       // FrmAjusteInventario frm = new FrmAjusteInventario();
+                        FrmAjusteInventario frm = new FrmAjusteInventario(idProductoSeleccionado);
+
+                        if (frm.ShowDialog() == DialogResult.OK)
+                        {
+                            LoadInventarioAjuste(); // Recargamos para ver el nuevo stock
+                        }
+                    },
+                    null, // Ocultar Editar
+                    null  // Ocultar Eliminar
+                );
+
+                // ====== MEJORAS VISUALES ======
+                // 1. Cambiar el texto y estilo del botón "Nuevo"
+                foreach (Control c in _content.Controls)
+                {
+                    if (c is Panel toolbar)
+                    {
+                        foreach (Control btn in toolbar.Controls)
+                        {
+                            if (btn is Button b && b.Location.X == 0) // El botón 'Nuevo'
+                            {
+                                b.Text = "⚖️  Ajustar Stock";
+                                b.BackColor = Color.DodgerBlue; // Un color distintivo
+                                b.ForeColor = Color.White;
+                                b.Width = 160;
+                            }
+                        }
+                    }
+                }
+
+                // 2. Semáforo de Stock (Colorear el inventario)
+                foreach (DataGridViewRow r in _currentGrid.Rows)
+                {
+                    int stock = Convert.ToInt32(r.Cells["Stock_Actual"].Value);
+
+                    if (stock <= 0)
+                        r.Cells["Stock_Actual"].Style.ForeColor = Color.FromArgb(255, 69, 0); // Rojo para agotado
+                    else if (stock <= 5)
+                        r.Cells["Stock_Actual"].Style.ForeColor = Color.Gold; // Amarillo para bajo stock
+                    else
+                        r.Cells["Stock_Actual"].Style.ForeColor = Color.LimeGreen; // Verde para stock sano
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al cargar la pantalla de ajustes: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
 
         private void FrmMenuPrincipal_Load(object sender, EventArgs e)
         {

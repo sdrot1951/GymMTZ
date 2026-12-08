@@ -31,6 +31,20 @@ namespace GymApp.BLL
             _catalogoMemoria = dao.CargarCatalogoBiometrico();
         }
 
+        // Consulta el último pago sin interrumpir el checador si el SP aún no existe
+        // o si hay un problema de conexión (el acceso del socio no debe depender de esto).
+        private UltimoPagoDTO ObtenerUltimoPagoSeguro(int idCliente)
+        {
+            try
+            {
+                return new AccesoDAO().ObtenerUltimoPago(idCliente);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         // Método clave: Identifica quién puso el dedo y evalúa su estatus financiero
         public ResultadoAcceso EvaluarAcceso(FeatureSet caracteristicasVerificacion)
         {
@@ -53,7 +67,13 @@ namespace GymApp.BLL
                     resultado.IdCliente = cliente.IdCliente;
                     resultado.NombreCliente = cliente.NombreCliente;
                     resultado.DiasRestantes = cliente.DiasRestantes;
+                    resultado.FechaVencimiento = cliente.FechaVencimiento?.Date ?? DateTime.MinValue;
                     resultado.FotoBytes = cliente.FotoBytes;
+
+                    // Último pago registrado (para mostrarlo en el checador)
+                    var ultimoPago = ObtenerUltimoPagoSeguro(cliente.IdCliente);
+                    resultado.MontoUltimoPago = ultimoPago?.Monto;
+                    resultado.FechaUltimoPago = ultimoPago?.Fecha;
 
                     // --- LÓGICA DEL SEMÁFORO DE ACCESO ---
                     if (cliente.EstadoMembresia == "Vencida" || cliente.DiasRestantes < 0)
@@ -97,6 +117,7 @@ namespace GymApp.BLL
                     NombreCliente = dr["fcClienteNombre"].ToString(),
                     EstadoMembresia = dr["fcEstadoMembresia"].ToString(),
                     DiasRestantes = Convert.ToInt32(dr["fiDiasRestantes"]),
+                    FechaVencimiento = dr["fdFechaVencimiento"] == DBNull.Value    ? DateTime.MinValue    : Convert.ToDateTime(dr["fdFechaVencimiento"]),
                     FotoBytes = dr["fbFoto"] != DBNull.Value ? (byte[])dr["fbFoto"] : null,
                     Encontrado = true // Si salió en la lista, existe
                 });
@@ -125,6 +146,11 @@ namespace GymApp.BLL
                 cliente.Mensaje = "ACCESO PERMITIDO\nCliente Activo";
             }
 
+            // Último pago registrado (para mostrarlo en el checador)
+            var ultimoPago = ObtenerUltimoPagoSeguro(cliente.IdCliente);
+            cliente.MontoUltimoPago = ultimoPago?.Monto;
+            cliente.FechaUltimoPago = ultimoPago?.Fecha;
+
             // Guardar registro histórico en la Base de datos
             var dao = new AccesoDAO();
             dao.RegistrarAsistencia(cliente.IdCliente, cliente.Estatus.ToString());
@@ -148,6 +174,12 @@ namespace GymApp.BLL
         public byte[] FotoBytes { get; set; }
 
         public string EstadoMembresia { get; set; }
+
+        public DateTime FechaVencimiento { get; set; }
+
+        // Datos del último pago del socio (null = sin pagos registrados)
+        public decimal? MontoUltimoPago { get; set; }
+        public DateTime? FechaUltimoPago { get; set; }
     }
 
     public enum EstatusAcceso

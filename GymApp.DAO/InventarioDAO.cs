@@ -101,5 +101,36 @@ namespace GymApp.DAO
             }
             return dt;
         }
-    }
+
+        public bool AjustarInventario(int idProducto, int cantidad, string tipoMovimiento, string referencia, int idUsuario)
+        {
+            using (var conexion = GetConnection())
+            {
+                using (var cmd = new SqlCommand("sp_AjusteInventario", conexion))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.AddWithValue("@fiProducto", idProducto);
+                    cmd.Parameters.AddWithValue("@fiCantidad", cantidad);
+                    cmd.Parameters.AddWithValue("@fcTipoMovimiento", tipoMovimiento);
+                    cmd.Parameters.AddWithValue("@fcReferencia", referencia ?? (object)DBNull.Value);
+                    cmd.Parameters.AddWithValue("@fiUsuario", idUsuario);
+
+                    try
+                    {
+                        conexion.Open();
+                        int filasAfectadas = cmd.ExecuteNonQuery();
+                        return true; // Si llega aquí, la transacción fue exitosa
+                    }
+                    catch (Exception ex)
+                    {
+                        // Aquí puedes registrar el log del error
+                        throw new Exception("Error al ajustar el inventario en BD: " + ex.Message);
+                    }
+                }
+            }
+        }
+
+
+        }
 }

@@ -39,6 +39,7 @@
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Name = "FrmLoginBiometrico";
             this.Text = "Login";
+            this.Load += new System.EventHandler(this.FrmLoginBiometrico_Load);
             this.ResumeLayout(false);
 
         }

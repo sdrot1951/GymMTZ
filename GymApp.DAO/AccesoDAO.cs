@@ -42,6 +42,30 @@ namespace GymApp.DAO
             return lista;
         }
 
+        // Trae el monto del último pago del socio desde sp_ObtenerUltimoPagoCliente.
+        // Devuelve null cuando el socio aún no tiene pagos registrados.
+        public UltimoPagoDTO ObtenerUltimoPago(int idCliente)
+        {
+            using (var conexion = GetConnection())
+            using (var cmd = new SqlCommand("sp_ObtenerUltimoPagoCliente", conexion))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("@fiCliente", idCliente);
+
+                conexion.Open();
+                using (var dr = cmd.ExecuteReader())
+                {
+                    if (!dr.Read()) return null;
+
+                    return new UltimoPagoDTO
+                    {
+                        Monto = dr["Monto"] == DBNull.Value ? 0m : Convert.ToDecimal(dr["Monto"]),
+                        Fecha = dr["Fecha"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(dr["Fecha"])
+                    };
+                }
+            }
+        }
+
         public void RegistrarAsistencia(int idCliente, string tipoAcceso)
         {
             using (var conexion = GetConnection())

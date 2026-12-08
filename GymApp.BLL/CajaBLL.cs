@@ -85,5 +85,12 @@ namespace GymApp.BLL
             var dao = new DAO.CajaDAO();
             return dao.RegistrarCorte(idEmpleado, fondoInicial, montoEsperado, montoDeclarado, observaciones, fechaOperacion);
         }
+
+
+        public (int VisitaGym, int VisitaBox, int Zumba, int Cardio, int Baile, int VisitaGym2x1, int TotalMembresias, int TotalVisitas) ObtenerConteoAsistencias(DateTime fechaInicioPDF)
+        {
+            var dao = new DAO.CajaDAO();
+            return dao.ObtenerConteoAsistencias(fechaInicioPDF);
+        }
     }
 }

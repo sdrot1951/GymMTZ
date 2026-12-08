@@ -121,5 +121,10 @@ namespace GYMMTZ
             this.DialogResult = DialogResult.OK;
             this.Close();
         }
+
+        private void FrmLoginBiometrico_Load(object sender, EventArgs e)
+        {
+
+        }
     }
 }

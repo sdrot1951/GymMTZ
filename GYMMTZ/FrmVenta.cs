@@ -738,5 +738,55 @@ namespace GYMMTZ
             // 4. Enfocamos la caja de artículos para que el cajero solo busque qué membresía venderle
             txtBuscadorProducto.Focus();
         }
+
+
+        // NUEVO CONSTRUCTOR PARA FLUJO AUTOMÁTICO DE RENOVACIÓN
+        public FrmVenta(int idClientePrecargado, string nombreCliente, string membresiaRenovar) : this()
+        {
+            // 1. Asignamos el cliente que nos enviaron
+            idClienteSeleccionado = idClientePrecargado;
+            txtBuscadorCliente.Text = nombreCliente;
+
+            // 2. Seleccionamos el modo "Membresía" (Esto dispara AlternarModoVenta y llena el combobox)
+            rdoMembresia.Checked = true;
+
+            // 3. Buscamos la membresía en el catálogo precargado y la agregamos al carrito
+            bool membresiaEncontrada = false;
+
+            if (cmbBuscadorProducto.Items.Count > 0)
+            {
+                foreach (DataRowView item in cmbBuscadorProducto.Items)
+                {
+                    // Comparamos los textos (quitando espacios y en mayúsculas por seguridad)
+                    if (item["Descripcion"].ToString().Trim().ToUpper() == membresiaRenovar.Trim().ToUpper())
+                    {
+                        // Seleccionamos el ítem (esto carga el precio y el ID temporalmente)
+                        cmbBuscadorProducto.SelectedItem = item;
+
+                        txtCantidad.Text = "1";
+
+                        // Forzamos el click en el botón Agregar para que se vaya al carrito y calcule el total
+                        BtnAgregar_Click(null, null);
+
+                        membresiaEncontrada = true;
+                        break;
+                    }
+                }
+            }
+
+            // 4. Si por alguna razón cambiaron el nombre del producto en base de datos y no coincide, avisamos
+            if (!membresiaEncontrada)
+            {
+                MessageBox.Show($"No se pudo auto-cargar la membresía '{membresiaRenovar}'. Por favor, selecciónela manualmente de la lista.", "Aviso de sistema", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                cmbBuscadorProducto.Focus();
+            }
+            else
+            {
+                // Si todo salió bien, dejamos el foco listo en la caja del pago por si pagan en efectivo
+                txtMontoPagado.Focus();
+            }
+        }
+
+
     }
 }

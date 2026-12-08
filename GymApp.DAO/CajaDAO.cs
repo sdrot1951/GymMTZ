@@ -219,6 +219,39 @@ namespace GymApp.DAO
             }
         }
 
+        public (int VisitaGym, int VisitaBox, int Zumba, int Cardio, int Baile, int VisitaGym2x1, int TotalMembresias, int TotalVisitas) ObtenerConteoAsistencias(DateTime fechaInicioPDF)
+        {
+            using (var conexion = GetConnection())
+            {
+                using (var cmd = new SqlCommand("sp_ObtenerConteoAsistenciasDia", conexion))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.Add("@Fecha", SqlDbType.Date).Value = fechaInicioPDF.Date;
+
+                    conexion.Open();
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            int vGym = reader["VisitaGym"] != DBNull.Value ? Convert.ToInt32(reader["VisitaGym"]) : 0;
+                            int vBox = reader["VisitaBox"] != DBNull.Value ? Convert.ToInt32(reader["VisitaBox"]) : 0;
+                            int zumba = reader["Zumba"] != DBNull.Value ? Convert.ToInt32(reader["Zumba"]) : 0;
+                            int cardio = reader["Cardio"] != DBNull.Value ? Convert.ToInt32(reader["Cardio"]) : 0;
+                            int baile = reader["Baile"] != DBNull.Value ? Convert.ToInt32(reader["Baile"]) : 0;
+                            int vGym2x1 = reader["VisitaGym2x1"] != DBNull.Value ? Convert.ToInt32(reader["VisitaGym2x1"]) : 0;
+                            int totalMem = reader["TotalMembresias"] != DBNull.Value ? Convert.ToInt32(reader["TotalMembresias"]) : 0;
+                            int totalVis = reader["TotalVisitas"] != DBNull.Value ? Convert.ToInt32(reader["TotalVisitas"]) : 0;
+
+                            return (vGym, vBox, zumba, cardio, baile, vGym2x1, totalMem, totalVis);
+                        }
+                    }
+                }
+            }
+
+            // Retorno por defecto si no hay datos
+            return (0, 0, 0, 0, 0, 0, 0, 0);
+        }
+
 
     }
 }

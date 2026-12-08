@@ -14,4 +14,11 @@ namespace GymApp.Core
 
         public byte[] FotoBytes { get; set; }
     }
+
+    // Datos del último pago registrado para un socio (usado por el checador)
+    public class UltimoPagoDTO
+    {
+        public decimal Monto { get; set; }
+        public DateTime? Fecha { get; set; }
+    }
 }

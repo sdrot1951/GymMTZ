@@ -160,8 +160,8 @@
       <Private>True</Private>
     </Reference>
     <Reference Include="System.Security" />
-    <Reference Include="System.Security.Cryptography.Pkcs, Version=8.0.0.1, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Security.Cryptography.Pkcs.8.0.1\lib\net462\System.Security.Cryptography.Pkcs.dll</HintPath>
+    <Reference Include="System.Security.Cryptography.Pkcs, Version=8.0.0.2, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Security.Cryptography.Pkcs.8.0.2\lib\net462\System.Security.Cryptography.Pkcs.dll</HintPath>
     </Reference>
     <Reference Include="System.Text.Encodings.Web, Version=10.0.0.3, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
       <HintPath>..\packages\System.Text.Encodings.Web.10.0.3\lib\net462\System.Text.Encodings.Web.dll</HintPath>
@@ -202,6 +202,12 @@
     </Compile>
     <Compile Include="FrmActualizaFechaMembresia.Designer.cs">
       <DependentUpon>FrmActualizaFechaMembresia.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FrmAjusteInventario.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmAjusteInventario.Designer.cs">
+      <DependentUpon>FrmAjusteInventario.cs</DependentUpon>
     </Compile>
     <Compile Include="FrmAutorizaDescuento.cs">
       <SubType>Form</SubType>
@@ -349,6 +355,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="FrmActualizaFechaMembresia.resx">
       <DependentUpon>FrmActualizaFechaMembresia.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FrmAjusteInventario.resx">
+      <DependentUpon>FrmAjusteInventario.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="FrmAutorizaDescuento.resx">
       <DependentUpon>FrmAutorizaDescuento.cs</DependentUpon>
