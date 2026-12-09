@@ -913,26 +913,34 @@ namespace GYMMTZ
 
         private void BtnRenovarMembresia_Click(object sender, EventArgs e)
         {
-            tmrLimpiar.Stop();
-
-            using (var frm = new FrmVenta(_clienteActualId, _clienteActualNombre))
-            {
-                frm.ShowDialog();
-            }
-
-            ResetearPantalla();
-            this.Focus();
+            AbrirVentaConCliente();
         }
 
 
         private void BtnVender_Click(object sender, EventArgs e)
         {
+            AbrirVentaConCliente();
+        }
+
+        // Abre el punto de venta con el último socio identificado por huella.
+        // Si todavía no se ha leído ninguna huella, cae a la venta general.
+        private void AbrirVentaConCliente()
+        {
             tmrLimpiar.Stop();
 
-            // Venta general: no se precarga ningún socio (está fuera del flujo de huella)
-            using (var frm = new FrmVenta())
+            if (_clienteActualId > 0)
             {
-                frm.ShowDialog();
+                using (var frm = new FrmVenta(_clienteActualId, _clienteActualNombre))
+                {
+                    frm.ShowDialog();
+                }
+            }
+            else
+            {
+                using (var frm = new FrmVenta())
+                {
+                    frm.ShowDialog();
+                }
             }
 
             ResetearPantalla();
