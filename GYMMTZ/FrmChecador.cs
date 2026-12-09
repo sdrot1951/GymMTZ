@@ -913,24 +913,27 @@ namespace GYMMTZ
 
         private void BtnRenovarMembresia_Click(object sender, EventArgs e)
         {
-            AbrirVentaConCliente();
+            AbrirVenta(ventaProductos: false);
         }
 
 
         private void BtnVender_Click(object sender, EventArgs e)
         {
-            AbrirVentaConCliente();
+            // Después de checar su entrada, el socio puede pedir agua, dulce, etc.
+            AbrirVenta(ventaProductos: true);
         }
 
         // Abre el punto de venta con el último socio identificado por huella.
-        // Si todavía no se ha leído ninguna huella, cae a la venta general.
-        private void AbrirVentaConCliente()
+        // ventaProductos=true -> catálogo normal; false -> alta/renovación de membresía.
+        private void AbrirVenta(bool ventaProductos)
         {
             tmrLimpiar.Stop();
 
             if (_clienteActualId > 0)
             {
-                using (var frm = new FrmVenta(_clienteActualId, _clienteActualNombre))
+                using (var frm = ventaProductos
+                    ? new FrmVenta(_clienteActualId, _clienteActualNombre, true)
+                    : new FrmVenta(_clienteActualId, _clienteActualNombre))
                 {
                     frm.ShowDialog();
                 }

@@ -36,6 +36,7 @@ namespace GYMMTZ
         private decimal sumaTotalVenta = 0;
 
         private int idClienteSeleccionado = 1; // Público General por defecto
+        private bool _clientePrecargado; // El checador envió un socio ya identificado
         private int idConceptoSeleccionado = 0;
         private int idProductoEquivalente = 0;
         private decimal precioSeleccionado = 0;
@@ -241,13 +242,14 @@ namespace GYMMTZ
             bool esMembresia = rdoMembresia.Checked;
             bool usarCombo = esVisita || esMembresia;
 
-            // ====== LA CORRECCIÓN ESTÁ AQUÍ ======
-            // El cliente será visible SI es Membresía, o SI estamos en el estado inicial (todos desmarcados)
-            lblCliente.Visible = esMembresia || estadoInicial;
-            txtBuscadorCliente.Visible = esMembresia || estadoInicial;
+            // El cliente se muestra en Membresía, en el estado inicial y cuando
+            // viene precargado desde el checador (venta de productos al socio).
+            bool mostrarCliente = esMembresia || estadoInicial || _clientePrecargado;
+            lblCliente.Visible = mostrarCliente;
+            txtBuscadorCliente.Visible = mostrarCliente;
 
-            // Si estamos en Visita o Mostrador, forzamos el reset del cliente al Genérico
-            if (!esMembresia && !estadoInicial)
+            // Solo se fuerza al Público General si no hay un socio precargado
+            if (!esMembresia && !estadoInicial && !_clientePrecargado)
             {
                 txtBuscadorCliente.Clear();
                 idClienteSeleccionado = 1;
@@ -736,6 +738,21 @@ namespace GYMMTZ
             rdoMembresia.Checked = true;
 
             // 4. Enfocamos la caja de artículos para que el cajero solo busque qué membresía venderle
+            txtBuscadorProducto.Focus();
+        }
+
+        // Venta de productos (agua, dulce, etc.) al socio que acaba de checar.
+        // Mantiene el cliente precargado pero abre el buscador de productos normal.
+        public FrmVenta(int idClientePrecargado, string nombreCliente, bool ventaProductos) : this()
+        {
+            idClienteSeleccionado = idClientePrecargado;
+            txtBuscadorCliente.Text = nombreCliente;
+
+            // Evita que AlternarModoVenta resetee el cliente al Público General
+            _clientePrecargado = ventaProductos && idClientePrecargado > 0;
+
+            rdoVentaMostrador.Checked = true; // muestra txtBuscadorProducto con todo el catálogo
+
             txtBuscadorProducto.Focus();
         }
 
